@@ -294,4 +294,28 @@ defmodule Tiriko.Accounts do
       end
     end)
   end
+
+  ## Admin user management
+
+  def list_users do
+    from(u in User, order_by: [asc: u.role, asc: u.name], preload: [:station, :building_account])
+    |> Repo.all()
+  end
+
+  def change_user_admin(%User{} = user, attrs \\ %{}), do: User.admin_changeset(user, attrs)
+
+  def create_user(actor, attrs) do
+    with {:ok, user} <- %User{} |> User.admin_changeset(attrs) |> Ecto.Changeset.put_change(:confirmed_at, DateTime.utc_now(:second)) |> Repo.insert() do
+      Tiriko.Audit.log(actor, "user.create", user, %{role: user.role, name: user.name})
+      {:ok, user}
+    end
+  end
+
+  def update_user(actor, %User{} = user, attrs) do
+    with {:ok, updated} <- user |> User.admin_changeset(attrs) |> Repo.update() do
+      if not updated.active, do: Tiriko.Accounts.ApiAuth.revoke_all(updated)
+      Tiriko.Audit.log(actor, "user.update", updated, Map.drop(Map.new(attrs, fn {k, v} -> {to_string(k), v} end), ["password"]))
+      {:ok, updated}
+    end
+  end
 end

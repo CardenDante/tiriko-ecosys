@@ -11,6 +11,56 @@ defmodule TirikoWeb.Layouts do
   # and other static content.
   embed_templates "layouts/*"
 
+  @admin_nav [
+    {"/admin", "hero-home", "Dashboard"},
+    {"/admin/stations", "hero-building-office-2", "Stations"},
+    {"/admin/meters", "hero-signal", "Meters"},
+    {"/admin/sales-points", "hero-beaker", "Sales points"},
+    {"/admin/buildings", "hero-home-modern", "Buildings"},
+    {"/admin/tariffs", "hero-tag", "Tariffs"},
+    {"/admin/bills", "hero-document-text", "Bills"},
+    {"/admin/payments", "hero-banknotes", "Payments"},
+    {"/admin/alerts", "hero-bell-alert", "Alerts"},
+    {"/admin/users", "hero-users", "Users"},
+    {"/admin/settings", "hero-cog-6-tooth", "Settings"},
+    {"/admin/audit", "hero-clipboard-document-list", "Audit log"}
+  ]
+
+  # Back-office layout: sidebar navigation, used by the /admin live_session.
+  def admin(assigns) do
+    assigns = assign(assigns, :nav, @admin_nav)
+
+    ~H"""
+    <div class="min-h-screen flex bg-base-200" data-theme="light">
+      <aside class="w-60 shrink-0 bg-white border-r border-base-300 flex flex-col">
+        <div class="px-5 py-5 border-b border-base-300">
+          <a href="/admin"><img src={~p"/images/tiriko-logo.svg"} alt="Tiriko" class="h-8" /></a>
+          <p class="text-[11px] tracking-widest uppercase text-primary font-semibold mt-2">Back office</p>
+        </div>
+        <nav class="flex-1 py-3">
+          <.link
+            :for={{path, icon, label} <- @nav}
+            navigate={path}
+            class="flex items-center gap-3 px-5 py-2 text-sm text-secondary hover:bg-base-200"
+          >
+            <.icon name={icon} class="size-4 opacity-70" />
+            {label}
+          </.link>
+        </nav>
+        <div class="px-5 py-4 border-t border-base-300 text-xs text-secondary/70">
+          <div class="font-medium text-secondary">{@current_scope.user.name || @current_scope.user.email}</div>
+          <div class="capitalize">{@current_scope.user.role}</div>
+          <.link href={~p"/users/log-out"} method="delete" class="link mt-2 inline-block">Log out</.link>
+        </div>
+      </aside>
+      <main class="flex-1 min-w-0 p-8">
+        <.flash_group flash={@flash} />
+        {@inner_content}
+      </main>
+    </div>
+    """
+  end
+
   @doc """
   Renders your app layout.
 

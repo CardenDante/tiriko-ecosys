@@ -4,7 +4,7 @@ defmodule Tiriko.Messaging do
   sent by an Oban job, so a provider outage only delays it (retries).
 
   The provider is set by `config :tiriko, :sms_adapter` —
-  `Tiriko.Messaging.AfricasTalking` in production, `Tiriko.Messaging.LogAdapter`
+  `Tiriko.Messaging.GoraSms` in production, `Tiriko.Messaging.LogAdapter`
   in dev/test.
   """
   import Ecto.Query
@@ -31,7 +31,7 @@ defmodule Tiriko.Messaging do
   def deliver(%Message{} = msg) do
     adapter = Application.get_env(:tiriko, :sms_adapter, Tiriko.Messaging.LogAdapter)
 
-    case adapter.send_sms("+" <> msg.to, msg.body) do
+    case adapter.send_sms(msg.to, msg.body) do
       {:ok, ref} ->
         msg |> Ecto.Changeset.change(status: "sent", provider_ref: ref, error: nil) |> Repo.update()
 

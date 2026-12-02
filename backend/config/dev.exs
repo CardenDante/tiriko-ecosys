@@ -76,3 +76,8 @@ config :phoenix_live_view,
 
 # Disable swoosh api client as it is only required for production adapters.
 config :swoosh, :api_client, false
+
+config :tiriko, :mqtt,
+  enabled: System.get_env("MQTT_ENABLED", "true") == "true",
+  host: System.get_env("MQTT_HOST", "localhost"),
+  port: 1883

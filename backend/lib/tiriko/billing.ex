@@ -39,9 +39,14 @@ defmodule Tiriko.Billing do
 
   @doc "The tariff in force for `kind` at `station_id` on `date` (station-specific beats default)."
   def current_tariff(kind, station_id, date \\ Settings.local_today()) do
-    from(t in Tariff,
-      where: t.kind == ^kind and t.effective_from <= ^date,
-      where: t.station_id == ^station_id or is_nil(t.station_id),
+    q = from(t in Tariff, where: t.kind == ^kind and t.effective_from <= ^date)
+
+    q =
+      if station_id,
+        do: where(q, [t], t.station_id == ^station_id or is_nil(t.station_id)),
+        else: where(q, [t], is_nil(t.station_id))
+
+    from(t in q,
       order_by: [desc_nulls_last: t.station_id, desc: t.effective_from, desc: t.inserted_at],
       limit: 1
     )
@@ -111,10 +116,13 @@ defmodule Tiriko.Billing do
             status: if(Decimal.equal?(amount, 0), do: "paid", else: "unpaid"),
             due_date: Date.add(Settings.local_today(), Settings.get("bill_due_days"))
           }
-          |> Repo.insert(on_conflict: :nothing, conflict_target: [:building_account_id, :period_start])
+          |> Ecto.Changeset.change()
+          |> Ecto.Changeset.unique_constraint([:building_account_id, :period_start])
+          |> Ecto.Changeset.unique_constraint(:number)
+          |> Repo.insert()
           |> case do
-            {:ok, %Bill{id: nil}} -> Repo.rollback(:already_billed)
             {:ok, bill} -> bill
+            {:error, _} -> Repo.rollback(:already_billed)
           end
 
         acct

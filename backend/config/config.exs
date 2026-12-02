@@ -79,6 +79,31 @@ config :logger, :default_formatter,
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
 
+# Background jobs (Oban on PostgreSQL). Times are UTC: Nairobi is UTC+3.
+config :tiriko, Oban,
+  engine: Oban.Engines.Basic,
+  repo: Tiriko.Repo,
+  queues: [default: 10, devices: 10, messages: 5, billing: 2],
+  plugins: [
+    {Oban.Plugins.Pruner, max_age: 60 * 60 * 24 * 30},
+    {Oban.Plugins.Lifeline, rescue_after: :timer.minutes(30)},
+    {Oban.Plugins.Cron,
+     crontab: [
+       # every 5 minutes: controllers offline, borehole not pumping
+       {"*/5 * * * *", Tiriko.Workers.HealthCheck},
+       # 1st of month 06:00 Nairobi: last month's building bills
+       {"0 3 1 * *", Tiriko.Workers.MonthlyBilling},
+       # daily 07:00 Nairobi: late penalties, overdue warnings and shut-offs
+       {"0 4 * * *", Tiriko.Workers.DailySupplyControl},
+       # daily 06:30 Nairobi: yesterday's losses per station
+       {"30 3 * * *", Tiriko.Workers.DailyLossCheck}
+     ]}
+  ]
+
+config :tiriko, :mqtt, enabled: false
+config :tiriko, :sms_adapter, Tiriko.Messaging.LogAdapter
+config :tiriko, :mpesa, env: "sandbox", callback_secret: "dev-callback-secret"
+
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"

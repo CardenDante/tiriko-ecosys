@@ -41,6 +41,35 @@ if config_env() == :dev do
 end
 
 if config_env() == :prod do
+  config :tiriko, :mqtt,
+    enabled: System.get_env("MQTT_ENABLED", "true") == "true",
+    host: System.get_env("MQTT_HOST", "mqtt"),
+    port: String.to_integer(System.get_env("MQTT_PORT", "1883")),
+    tls: System.get_env("MQTT_TLS") == "true",
+    username: System.get_env("MQTT_USERNAME"),
+    password: System.get_env("MQTT_PASSWORD")
+
+  config :tiriko, :mpesa,
+    env: System.get_env("MPESA_ENV", "sandbox"),
+    consumer_key: System.get_env("MPESA_CONSUMER_KEY"),
+    consumer_secret: System.get_env("MPESA_CONSUMER_SECRET"),
+    shortcode: System.get_env("MPESA_SHORTCODE"),
+    passkey: System.get_env("MPESA_PASSKEY"),
+    callback_base_url: "https://#{System.get_env("PHX_HOST")}",
+    # Daraja does not sign callbacks: a secret path segment keeps them private.
+    callback_secret: System.get_env("MPESA_CALLBACK_SECRET") || raise("MPESA_CALLBACK_SECRET is missing")
+
+  if System.get_env("SMS_API_URL") not in [nil, ""] do
+    config :tiriko, :sms_adapter, Tiriko.Messaging.GoraSms
+
+    config :tiriko, :gora_sms,
+      url: System.get_env("SMS_API_URL"),
+      client_id: System.get_env("SMS_API_CLIENT_ID"),
+      key: System.get_env("SMS_API_KEY"),
+      secret: System.get_env("SMS_API_SECRET"),
+      service_id: System.get_env("SMS_SERVICE_ID", "6015")
+  end
+
   database_url =
     System.get_env("DATABASE_URL") ||
       raise """
