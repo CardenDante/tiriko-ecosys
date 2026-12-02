@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Run mix inside the Elixir dev container (no local Elixir needed).
+# Usage: bin/mix <args>   (runs in backend/)
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+IMAGE="${TIRIKO_ELIXIR_IMAGE:-tiriko-elixir-dev}"
+TTY=""; [ -t 0 ] && TTY="-it"
+exec docker run --rm $TTY \
+  --network tiriko-dev \
+  -v "$ROOT":/app -w /app/${MIX_DIR:-backend} \
+  -v tiriko_mix:/root/.mix -v tiriko_hex:/root/.hex \
+  -e MIX_ENV="${MIX_ENV:-dev}" -e DATABASE_HOST="${DATABASE_HOST:-tiriko-db}" \
+  -e MQTT_HOST="${MQTT_HOST:-tiriko-mqtt}" \
+  -p "${PORT_MAP:-127.0.0.1:0:4000}" \
+  "$IMAGE" mix "$@"
