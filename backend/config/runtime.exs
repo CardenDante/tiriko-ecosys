@@ -41,6 +41,8 @@ if config_env() == :dev do
 end
 
 if config_env() == :prod do
+  config :tiriko, :uploads_dir, System.get_env("UPLOADS_DIR", "/data/uploads")
+
   config :tiriko, :mqtt,
     enabled: System.get_env("MQTT_ENABLED", "true") == "true",
     host: System.get_env("MQTT_HOST", "mqtt"),

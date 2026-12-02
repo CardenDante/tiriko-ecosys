@@ -41,4 +41,17 @@ defmodule TirikoWeb.APITest do
     assert conn |> post("/api/mpesa/c2b/confirmation/wrong", body) |> response(404)
     assert %{"ResultCode" => "0"} = build_conn() |> post("/api/mpesa/c2b/confirmation/dev-callback-secret", body) |> json_response(200)
   end
+
+  test "monthly report and owner valve command", %{owner: o} do
+    s = station_fixture(o)
+    m = meter_fixture(o, s, %{"kind" => "sales_point"})
+    %{"access_token" => at} = login(build_conn(), o.email)
+    auth = &put_req_header(&1, "authorization", "Bearer " <> at)
+
+    assert %{"stations" => [_], "bills" => %{"count" => 0}} =
+             build_conn() |> auth.() |> get(~p"/api/reports/monthly?month=2026-11") |> json_response(200)
+
+    assert %{"valve_action" => %{"action" => "close", "status" => "sent"}} =
+             build_conn() |> auth.() |> post(~p"/api/meters/#{m.id}/valve", %{action: "close"}) |> json_response(200)
+  end
 end

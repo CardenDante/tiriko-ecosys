@@ -1,0 +1,9 @@
+# The platform reads every controller's uplink and sends commands.
+user tiriko-platform
+topic read tiriko/+/up
+topic write tiriko/+/down
+
+# Each controller logs in with its controller ID as username and may only
+# use its own topics.
+pattern write tiriko/%u/up
+pattern read tiriko/%u/down

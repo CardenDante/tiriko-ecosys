@@ -1,0 +1,75 @@
+# Production: tiriko.goramaber.com
+#   docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.prod up -d --build
+# Web traffic arrives through the shared nginx (mxroute-app) on its "web" network.
+name: tiriko
+services:
+  db:
+    image: timescale/timescaledb:latest-pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tiriko
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: tiriko
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tiriko -d tiriko"]
+      interval: 10s
+      retries: 10
+
+  mqtt:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    ports: ["8883:8883"]
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/acl:/mosquitto/config/acl:ro
+      - ./mosquitto/passwd:/mosquitto/config/passwd:ro
+      - mqttdata:/mosquitto/data
+      - /home/Production/mxroute-app/certbot/conf:/etc/letsencrypt:ro
+
+  app:
+    build: ../backend
+    container_name: tiriko-app
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+      mqtt: {condition: service_started}
+    command: sh -c "/app/bin/migrate && exec /app/bin/server"
+    env_file: .env.prod
+    environment:
+      DATABASE_URL: ecto://tiriko:${DB_PASSWORD}@db/tiriko
+      PHX_HOST: tiriko.goramaber.com
+      PORT: "4000"
+      MQTT_HOST: mqtt
+      MQTT_PORT: "1883"
+      MQTT_USERNAME: tiriko-platform
+      UPLOADS_DIR: /data/uploads
+    volumes: [uploads:/data/uploads]
+    networks: [default, web]
+
+  backup:
+    image: timescale/timescaledb:latest-pg16
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      PGPASSWORD: ${DB_PASSWORD}
+    volumes: [./backups:/backups]
+    # One compressed dump per day in infra/backups. A dump only gets its final
+    # name once pg_dump succeeds; on failure it retries every minute.
+    # Old dumps are not pruned automatically; copy them off this server.
+    entrypoint: >-
+      sh -c 'while :; do
+        f=/backups/tiriko-$$(date +%F).dump;
+        if pg_dump -h db -U tiriko -Fc -f "$$f.partial" tiriko && mv "$$f.partial" "$$f";
+        then sleep 86400; else sleep 60; fi; done'
+
+volumes:
+  pgdata:
+  mqttdata:
+  uploads:
+
+networks:
+  web:
+    name: mxroute-app_web
+    external: true

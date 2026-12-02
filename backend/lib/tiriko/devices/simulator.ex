@@ -101,6 +101,9 @@ defmodule Tiriko.Devices.Simulator do
     {:noreply, state}
   end
 
+  # QoS 1 publish acknowledgements from Tortoise311.
+  def handle_info(_msg, state), do: {:noreply, state}
+
   defmodule Handler do
     @moduledoc false
     use Tortoise311.Handler

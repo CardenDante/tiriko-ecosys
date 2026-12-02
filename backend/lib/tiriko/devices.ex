@@ -68,7 +68,7 @@ defmodule Tiriko.Devices do
     Audit.log(actor, "valve.#{action}", meter, %{reason: reason, valve_action_id: va.id,
       litres: opts[:litres], automatic: is_nil(actor)})
 
-    transmit(va, meter)
+    va = transmit(va, meter)
     %{valve_action_id: va.id} |> Tiriko.Workers.ConfirmValve.new(schedule_in: Settings.get("valve_confirm_seconds")) |> Oban.insert!()
     {:ok, va}
   end
@@ -82,7 +82,12 @@ defmodule Tiriko.Devices do
     status =
       case meter.station.controller_id do
         nil -> "failed"
-        cid -> if Mqtt.publish(Protocol.downlink_topic(cid), payload) == :ok, do: "sent", else: "failed"
+        cid ->
+          case Mqtt.publish(Protocol.downlink_topic(cid), payload) do
+            :ok -> "sent"
+            {:ok, _ref} -> "sent"
+            _ -> "failed"
+          end
       end
 
     va

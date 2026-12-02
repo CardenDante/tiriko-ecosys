@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Run flutter inside the Flutter SDK container (no local SDK needed).
+# Usage: bin/flutter <args>   (runs in mobile/)
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+exec docker run --rm -v "$ROOT":/app -w /app/${FLUTTER_DIR:-mobile} \
+  -v tiriko_pub_cache:/root/.pub-cache -v tiriko_gradle:/root/.gradle \
+  ghcr.io/cirruslabs/flutter:stable flutter "$@"

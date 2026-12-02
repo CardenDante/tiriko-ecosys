@@ -70,8 +70,10 @@ defmodule TirikoWeb.Router do
     get "/payments", MoneyController, :payments
     post "/payments/:id/assign", MoneyController, :assign
     get "/bills", MoneyController, :bills
+    get "/reports/monthly", ReportController, :monthly
     get "/meters/:id/series", MeterController, :series
     post "/meters/:id/manual-reading", MeterController, :manual_reading
+    post "/meters/:id/valve", MeterController, :valve
     get "/settings", SettingsController, :show
     put "/settings", SettingsController, :update
     post "/tariffs", SettingsController, :create_tariff

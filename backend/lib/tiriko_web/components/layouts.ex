@@ -50,6 +50,7 @@ defmodule TirikoWeb.Layouts do
         <div class="px-5 py-4 border-t border-base-300 text-xs text-secondary/70">
           <div class="font-medium text-secondary">{@current_scope.user.name || @current_scope.user.email}</div>
           <div class="capitalize">{@current_scope.user.role}</div>
+          <.link href={~p"/users/settings"} class="link mt-2 inline-block mr-3">Account</.link>
           <.link href={~p"/users/log-out"} method="delete" class="link mt-2 inline-block">Log out</.link>
         </div>
       </aside>

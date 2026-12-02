@@ -50,8 +50,9 @@ if System.get_env("DEMO") == "true" and Network.list_stations() == [] do
 
     for {n, ch, mode} <- [{1, "ch4", "postpaid"}, {2, "ch5", "prepaid"}] do
       m = meter.(%{"station_id" => s.id, "name" => "Building #{letter}#{n} meter", "serial" => "SQ-#{s.code}-#{ch}", "kind" => "building", "channel" => ch, "size_dn" => 32, "has_valve" => true})
-      {:ok, _} = Network.create_building_account(admin, %{"station_id" => s.id, "meter_id" => m.id, "name" => "Building #{letter}#{n}",
+      {:ok, acct} = Network.create_building_account(admin, %{"station_id" => s.id, "meter_id" => m.id, "name" => "Building #{letter}#{n}",
         "account_number" => "#{letter}#{n}00#{n}", "billing_mode" => mode, "contact_person" => "Caretaker #{letter}#{n}", "phone" => "0700000#{n}#{if letter == "A", do: "1", else: "2"}#{n}"})
+      if mode == "prepaid", do: {:ok, _} = Tiriko.Payments.record_cash(admin, acct, 2_000, "demo opening credit")
     end
   end
 

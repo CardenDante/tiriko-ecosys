@@ -17,6 +17,16 @@ defmodule TirikoWeb.API.MeterController do
       points: Metering.series(id, bucket, from, to) |> Enum.map(&%{at: &1.at, litres: S.num(&1.litres)})})
   end
 
+  @doc "Owner opens or closes a valve directly (sales points). Buildings use /buildings/:id/supply."
+  def valve(conn, %{"id" => id, "action" => action}) when action in ["open", "close"] do
+    meter = Network.get_meter!(id)
+    user = conn.assigns.current_user
+
+    with {:ok, va} <- Tiriko.Devices.send_valve_command(user, meter, action, "manual #{action} from app by #{user.name}") do
+      json(conn, %{valve_action: S.valve_action(va)})
+    end
+  end
+
   @doc "Manual reading (owner/admin only) with a photo of the meter (multipart `photo`)."
   def manual_reading(conn, %{"id" => id, "cumulative_l" => value} = p) do
     with {:ok, photo_path} <- store_photo(p["photo"]),
