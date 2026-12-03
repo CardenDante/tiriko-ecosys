@@ -1,7 +1,10 @@
 defmodule TirikoWeb.PageControllerTest do
   use TirikoWeb.ConnCase
 
-  test "GET / goes to the back office", %{conn: conn} do
-    assert redirected_to(get(conn, ~p"/")) == ~p"/admin"
+  test "GET / shows the public site", %{conn: conn} do
+    html = conn |> get(~p"/") |> html_response(200)
+    assert html =~ "Our services"
+    assert html =~ "/users/log-in"
+    refute html =~ "phoenixframework"
   end
 end

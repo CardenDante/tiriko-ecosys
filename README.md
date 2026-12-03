@@ -123,6 +123,6 @@ Not done yet:
 - **Push notifications** through Firebase: new alerts reach the open app
   live and go to owner phones by SMS. FCM needs a Firebase project.
 - **WhatsApp bills with PDF** (Phase 3).
-- **M-Pesa and SMS credentials** in `infra/.env.prod`. Until they are set,
-  Paybill payments are not received and messages are only logged.
+- **M-Pesa credentials** in `infra/.env.prod`. Until they are set, Paybill
+  payments are not received. SMS (Gora) and email (MXroute SMTP) are set.
 - After a certificate renewal, restart `mqtt` so it loads the new certificate.

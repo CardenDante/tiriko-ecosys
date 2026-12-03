@@ -72,6 +72,35 @@ if config_env() == :prod do
       service_id: System.get_env("SMS_SERVICE_ID", "6015")
   end
 
+  if System.get_env("SMTP_HOST") not in [nil, ""] do
+    port = String.to_integer(String.trim(System.get_env("SMTP_PORT", "587")))
+    ssl? = String.trim(System.get_env("SMTP_SECURE", "false")) == "true"
+
+    config :tiriko, Tiriko.Mailer,
+      adapter: Swoosh.Adapters.SMTP,
+      relay: System.get_env("SMTP_HOST"),
+      port: port,
+      username: System.get_env("SMTP_USER"),
+      password: System.get_env("SMTP_PASS"),
+      ssl: ssl?,
+      tls: if(ssl?, do: :never, else: :always),
+      auth: :always,
+      retries: 2,
+      tls_options: [
+        verify: :verify_peer,
+        cacerts: :public_key.cacerts_get(),
+        server_name_indication: String.to_charlist(System.get_env("SMTP_HOST")),
+        depth: 5,
+        # glacier.mxrouting.net breaks the TLS 1.3 handshake in middlebox mode.
+        middlebox_comp_mode: false,
+        customize_hostname_check: [
+          match_fun: :public_key.pkix_verify_hostname_match_fun(:https)
+        ]
+      ]
+
+    config :tiriko, :mail_from, System.get_env("SMTP_FROM") || System.get_env("SMTP_USER")
+  end
+
   database_url =
     System.get_env("DATABASE_URL") ||
       raise """

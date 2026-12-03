@@ -9,7 +9,7 @@ defmodule Tiriko.Accounts.UserNotifier do
     email =
       new()
       |> to(recipient)
-      |> from({"Tiriko", "contact@example.com"})
+      |> from({"Tiriko", Application.get_env(:tiriko, :mail_from, "no-reply@tiriko.goramaber.com")})
       |> subject(subject)
       |> text_body(body)
 
